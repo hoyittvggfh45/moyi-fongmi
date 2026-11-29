@@ -1,17 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <queries>
+        <package android:name="com.moyi.tv"/>
+    </queries>
 
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="魔蚁站点插件">
+        android:label="魔蚁站点插件"
+        android:theme="@style/Theme.SitePack"
+        tools:ignore="QueryAllPackagesPermission">
 
         <meta-data android:name="moyi.sitepack" android:value="true"/>
 
         <activity
             android:name=".StubActivity"
-            android:exported="true"
-            android:theme="@android:style/Theme.NoDisplay">
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
             <intent-filter>
                 <action android:name="moyi.sitepack.PROVIDE"/>
                 <category android:name="android.intent.category.DEFAULT"/>

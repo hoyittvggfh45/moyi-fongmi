@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#0A0A0F</color>
-    <color name="bg_card">#15151C</color>
-    <color name="bg_card_hi">#1E1E28</color>
-    <color name="primary">#FF3D71</color>
-    <color name="primary_dim">#B32A50</color>
-    <color name="accent">#3DDBD9</color>
-    <color name="text">#F2F2F7</color>
-    <color name="text_dim">#9A9AA8</color>
-    <color name="divider">#24242E</color>
+    <color name="bg">#07040E</color>
+    <color name="bg_sheet">#120A1F</color>
+    <color name="bg_card">#150C26</color>
+    <color name="bg_card_hi">#1F1333</color>
+    <color name="primary">#B14BFF</color>
+    <color name="primary_dim">#7B2FD1</color>
+    <color name="accent">#33E1FF</color>
+    <color name="text">#F6F1FF</color>
+    <color name="text_dim">#9C93B0</color>
+    <color name="divider">#2A1D42</color>
+    <color name="on_primary">#FFFFFF</color>
 </resources>

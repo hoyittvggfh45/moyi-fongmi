@@ -15,8 +15,8 @@ android {
         applicationId "com.moyi.tv"
         minSdk libs.versions.minSdk.get().toInteger()
         targetSdk libs.versions.targetSdk.get().toInteger()
-        versionCode 10
-        versionName "1.0.0"
+        versionCode 11
+        versionName "1.1.0"
         vectorDrawables.useSupportLibrary = true
     }
 

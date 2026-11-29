@@ -1,30 +1,30 @@
 # STATUS
 
 ## 当前版本
-- 主 App：com.moyi.tv / versionCode 10 / versionName 1.0.0
-- 站点插件：com.moyi.sitepack / versionCode 1 / versionName 1.0.0
-- 签名：tools/moyi.jks（alias moyi / moyi2026），两包同一把签名
+- 主 App：com.moyi.tv / versionCode 11 / versionName 1.1.0
+- 站点插件：com.moyi.sitepack / versionCode 2 / versionName 1.1.0
+- 签名：tools/moyi.jks（alias moyi / moyi2026），两包同一把签名，与 1.0.0 一致可覆盖安装
 
-## 本轮改了什么
-- 弃用 FongMi 5.9.0 的 app 层（依赖 FongMi 私有 fork 的 media3/mpv 内核，公开渠道无 aar，无法独立构建）
-- 保留 catvod 爬虫引擎（纯 Java，依赖全部公开）
-- App 层重写：魔蚁配色（#0A0A0F / #FF3D71）、首页/搜索/详情/播放三段式
-- 播放层换公开 media3 1.11.1（ExoPlayer + HLS + DASH + okhttp datasource）
-- 站点插件化：插件 APK 的 assets/sites/*.jar 整体注册，宿主按 sites.json 映射 + jar 内类自动枚举
-- 站点清单 149 条由旧站点表生成，不逐站转换
+## 本轮（1.1.0）改了什么
+- 站点插件扫描重做：Intent 探测 / meta-data 遍历 / 已知包名直查 三条通道，加 QUERY_ALL_PACKAGES 兜底
+- 首屏不再"等 1.2 秒就放弃"：改成事件回调，扫描完成后自动刷新站点栏
+- 插件包里换用完整站点 jar（131 dex / 1398 类 / 148 站），旧的只有 20 dex 缺一半类 —— 这是站点加载失败的直接原因
+- 新增站点列表弹层（首页「站源」/「全部 N ▾」、我的页站源管理）：搜索、当前站标记、重新扫描
+- 新增设置页：站源管理、重新扫描、清理站点缓存、软解优先、自动播放、默认倍速、每行卡片数
+- 「我的」页重做：站点数、插件状态、设置入口、重新扫描
+- 修底部导航：menu 资源未挂载导致只剩首页（设置/我的入口全没了），现补 menu + 图标 + 选中态
+- 配色改为魔蚁紫青系（#07040E / #150C26 / #B14BFF / #33E1FF）
+- 站点插件自身可点开：显示站点数与包数，一键打开魔蚁TV
 
 ## 已验证
-- 本地 assembleRelease 通过（JDK21 + SDK37）
-- CI 全绿：https://github.com/hoyittvggfh45/moyi-fongmi/actions
-- 插件包内 assets/sites.json + assets/sites/zakatv.jar 存在，jar 为 STORED 不压缩
-- 静态校验：jar 除 catvod Spider/SpiderDebug 外不引用引擎内部类，无魔蚁私有类依赖
+- 本地 assembleRelease 通过（Gradle 9.7.1 + JDK21 + SDK37）
+- 两包同一签名，SHA-256 证书指纹 9267f1d5…d77ac1
+- 插件包内 assets/sites/zakatv.jar 为 131 dex 完整版，assets/sites.json 148 条，逐条类与父类均在包内
+- 主包 versionCode 11 / versionName 1.1.0，launcher 正常
 
-## 已排除过的方向（不要重走）
-- FongMi 5.9.0 / 5.8.x / 5.7.x / 5.6.x / 5.5.x 的 app 模块：全部引用 androidx.media3.* 私有扩展（DiscMenuController / MediaEdition / MediaChapter / MpvPlayer / LibassPlayerViewController），源码树里没有对应依赖声明，aar 被 .gitignore 排除且无公开分发
-- 直接补 media3 公开版到 FongMi app：私有扩展类不存在，编译不过
+## 已知限制
+- 站点能否真正出内容取决于站点自身可达性（过盾/域名），本轮只保证类加载与清单完整
+- 真机未跑（沙箱无模拟器），插件扫描依赖 PackageManager，需实机确认
 
-## 待办
-- 演员库插件 APK（带数据库导入，GBK/UTF-8 自适应）
-- 魔蚁 UI 细节复刻（卡片圆角、分区、顶部氛围背景）
-- 播放页手势、倍速、选集浮层
-- 站点插件支持多 jar、检测站点可用性
+## 已排除过的方向
+- FongMi 5.9 app 层：依赖私有 media3/mpv aar，公开渠道无，无法独立构建

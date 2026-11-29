@@ -11,7 +11,9 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.PlayerView;
 
@@ -21,6 +23,7 @@ import com.moyi.tv.api.Site;
 import com.moyi.tv.api.SitePack;
 import com.moyi.tv.api.SpiderManager;
 import com.moyi.tv.util.Parser;
+import com.moyi.tv.util.Prefs;
 import com.moyi.tv.util.Task;
 
 import java.util.Collections;
@@ -80,9 +83,13 @@ public class PlayerActivity extends AppCompatActivity {
             String ua = header.get("User-Agent");
             if (ua != null) http.setUserAgent(ua);
         }
-        player = new ExoPlayer.Builder(this)
+        DefaultRenderersFactory renderers = new DefaultRenderersFactory(this)
+                .setEnableDecoderFallback(true);
+        if (Prefs.softwareDecode(this)) renderers.setMediaCodecSelector(MediaCodecSelector.PREFER_SOFTWARE);
+        player = new ExoPlayer.Builder(this, renderers)
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(http))
                 .build();
+        player.setPlaybackSpeed(Prefs.speed(this));
         playerView.setPlayer(player);
         player.addListener(new Player.Listener() {
             @Override
@@ -92,7 +99,7 @@ public class PlayerActivity extends AppCompatActivity {
         });
         player.setMediaItem(MediaItem.fromUri(url));
         player.prepare();
-        player.setPlayWhenReady(true);
+        player.setPlayWhenReady(Prefs.autoplay(this));
     }
 
     @Override

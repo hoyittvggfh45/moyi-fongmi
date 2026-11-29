@@ -2,51 +2,111 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@color/bg">
+    android:background="@color/bg"
+    android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/title"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="14dp"
-        android:text="魔蚁TV"
-        android:textColor="@color/text"
-        android:textSize="22sp"
-        android:textStyle="bold"/>
-
-    <HorizontalScrollView
-        android:id="@+id/siteBarScroll"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:scrollbars="none">
+        android:background="@drawable/bg_top_scrim">
 
         <LinearLayout
-            android:id="@+id/siteBar"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"/>
-    </HorizontalScrollView>
+            android:orientation="vertical"
+            android:paddingTop="8dp">
 
-    <HorizontalScrollView
-        android:id="@+id/classScroll"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:scrollbars="none">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="12dp">
 
-        <LinearLayout
-            android:id="@+id/classBar"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"/>
-    </HorizontalScrollView>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="魔蚁TV"
+                        android:textColor="@color/text"
+                        android:textSize="23sp"
+                        android:textStyle="bold"/>
+
+                    <TextView
+                        android:id="@+id/siteName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="正在读取站点…"
+                        android:textColor="@color/text_dim"
+                        android:textSize="11.5sp"/>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/siteBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_chip"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="站源"
+                    android:textColor="@color/text"
+                    android:textSize="12.5sp"/>
+
+                <TextView
+                    android:id="@+id/gear"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_icon_button"
+                    android:gravity="center"
+                    android:text="⚙"
+                    android:textColor="@color/text"
+                    android:textSize="17sp"/>
+            </LinearLayout>
+
+            <HorizontalScrollView
+                android:id="@+id/siteBarScroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/siteBar"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"/>
+            </HorizontalScrollView>
+
+            <HorizontalScrollView
+                android:id="@+id/classScroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/classBar"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="8dp"/>
+            </HorizontalScrollView>
+        </LinearLayout>
+    </FrameLayout>
 
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/refresh"
@@ -68,7 +128,8 @@
         android:layout_height="wrap_content"
         android:layout_margin="24dp"
         android:gravity="center"
-        android:text="还没装站点插件\n装一个插件包就能一次性带进全部站点"
+        android:lineSpacingExtra="4dp"
+        android:text="还没读到站点\n装好「魔蚁站点插件」后点这里重新扫描"
         android:textColor="@color/text_dim"
         android:textSize="13sp"
         android:visibility="gone"/>

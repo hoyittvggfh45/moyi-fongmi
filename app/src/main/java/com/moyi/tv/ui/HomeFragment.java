@@ -1,7 +1,6 @@
 package com.moyi.tv.ui;
 
 import android.content.Intent;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -24,6 +23,7 @@ import com.moyi.tv.api.SitePack;
 import com.moyi.tv.api.SpiderManager;
 import com.moyi.tv.bean.Vod;
 import com.moyi.tv.util.Parser;
+import com.moyi.tv.util.Prefs;
 import com.moyi.tv.util.Task;
 import com.moyi.tv.util.Ui;
 
@@ -33,19 +33,21 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public class HomeFragment extends Fragment {
+public class HomeFragment extends Fragment implements SitePack.Listener, SiteSheet.OnSiteSelected {
 
     private LinearLayout siteBar;
     private LinearLayout classBar;
     private RecyclerView grid;
     private SwipeRefreshLayout refresh;
     private TextView empty;
+    private TextView siteName;
     private VodAdapter adapter;
 
     private Site site;
     private String typeId = "";
     private int page = 1;
     private boolean loading;
+    private boolean bound;
 
     @Nullable
     @Override
@@ -60,8 +62,9 @@ public class HomeFragment extends Fragment {
         grid = view.findViewById(R.id.grid);
         refresh = view.findViewById(R.id.refresh);
         empty = view.findViewById(R.id.empty);
+        siteName = view.findViewById(R.id.siteName);
         adapter = new VodAdapter(this::openDetail);
-        grid.setLayoutManager(new GridLayoutManager(requireContext(), 3));
+        grid.setLayoutManager(new GridLayoutManager(requireContext(), Prefs.gridCount(requireContext())));
         grid.setAdapter(adapter);
         grid.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -74,7 +77,15 @@ public class HomeFragment extends Fragment {
         });
         refresh.setOnRefreshListener(() -> {
             page = 1;
-            loadList();
+            if (typeId.isEmpty()) loadHome();
+            else loadList();
+        });
+        view.findViewById(R.id.siteBtn).setOnClickListener(v -> openSiteSheet());
+        view.findViewById(R.id.gear).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), SettingsActivity.class)));
+        empty.setOnClickListener(v -> {
+            empty.setText("正在扫描…");
+            SitePack.get().refresh(requireContext(), true);
         });
         bindSites();
     }
@@ -82,115 +93,124 @@ public class HomeFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        if (site == null) bindSites();
+        SitePack.get().addListener(this);
+        if (!bound || site == null) bindSites();
+        if (grid != null && grid.getLayoutManager() instanceof GridLayoutManager) {
+            ((GridLayoutManager) grid.getLayoutManager()).setSpanCount(Prefs.gridCount(requireContext()));
+        }
+    }
+
+    @Override
+    public void onPause() {
+        SitePack.get().removeListener(this);
+        super.onPause();
+    }
+
+    @Override
+    public void onSitePackChanged() {
+        if (!isAdded()) return;
+        Task.ui(() -> {
+            if (!isAdded()) return;
+            bindSites();
+        });
+    }
+
+    private void openSiteSheet() {
+        SiteSheet sheet = SiteSheet.create(site == null ? "" : site.key);
+        sheet.setOnSiteSelected(this);
+        sheet.show(getChildFragmentManager(), "sites");
+    }
+
+    @Override
+    public void onSiteSelected(Site selected) {
+        if (selected == null) return;
+        if (site != null && site.key.equals(selected.key)) return;
+        site = selected;
+        typeId = "";
+        page = 1;
+        Prefs.setLastSite(requireContext(), site.key);
+        bindSites();
     }
 
     private void bindSites() {
-        siteBar.removeAllViews();
+        if (siteBar == null || !isAdded()) return;
         List<Site> sites = SitePack.get().sites();
+        bound = true;
         if (sites.isEmpty()) {
-            Ui.show(empty, true);
+            siteBar.removeAllViews();
             classBar.removeAllViews();
             adapter.submit(new ArrayList<>());
-            SitePack.get().refresh(requireContext());
-            Task.run(() -> {
-                try {
-                    Thread.sleep(1200);
-                } catch (InterruptedException ignored) {
-                }
-                Task.ui(() -> {
-                    if (!isAdded()) return;
-                    if (SitePack.get().sites().isEmpty()) return;
-                    bindSites();
-                });
-            });
+            siteName.setText(SitePack.get().isRefreshing() ? "正在扫描站点插件…" : SitePack.get().status());
+            empty.setText(SitePack.get().isRefreshing()
+                    ? "正在扫描站点插件…"
+                    : "还没读到站点\n装好「魔蚁站点插件」后点这里重新扫描");
+            Ui.show(empty, true);
+            if (!SitePack.get().isRefreshing()) SitePack.get().refresh(requireContext());
             return;
         }
         Ui.show(empty, false);
+        if (site == null || !contains(sites, site.key)) {
+            String last = Prefs.lastSite(requireContext());
+            site = null;
+            for (Site item : sites) {
+                if (item.key.equals(last)) {
+                    site = item;
+                    break;
+                }
+            }
+            if (site == null) site = sites.get(0);
+        }
+        siteName.setText(site.name + " · 共 " + sites.size() + " 站");
+        siteBar.removeAllViews();
         for (Site item : sites) {
             TextView chip = chipView(item.name);
-            chip.setSelected(site == null ? item == sites.get(0) : item.key.equals(site.key));
-            chip.setOnClickListener(v -> {
-                if (site != null && site.key.equals(item.key)) return;
-                site = item;
-                typeId = "";
-                page = 1;
-                for (int i = 0; i < siteBar.getChildCount(); i++) {
-                    View child = siteBar.getChildAt(i);
-                    if (child instanceof TextView) child.setSelected(child == v);
-                }
-                loadHome();
-            });
+            chip.setSelected(item.key.equals(site.key));
+            chip.setOnClickListener(v -> onSiteSelected(item));
             siteBar.addView(chip);
         }
-        if (site == null) site = sites.get(0);
-        for (int i = 0; i < siteBar.getChildCount(); i++) {
-            View child = siteBar.getChildAt(i);
-            if (child instanceof TextView) child.setSelected(((TextView) child).getText().toString().equals(site.name));
-        }
-        loadHome();
+        TextView more = chipView("全部 " + sites.size() + " ▾");
+        more.setTextColor(getResources().getColor(R.color.accent));
+        more.setOnClickListener(v -> openSiteSheet());
+        siteBar.addView(more);
+        if (adapter.getItemCount() == 0) loadHome();
+    }
+
+    private boolean contains(List<Site> sites, String key) {
+        for (Site item : sites) if (item.key.equals(key)) return true;
+        return false;
     }
 
     private void loadHome() {
+        if (site == null) return;
         refresh.setRefreshing(true);
+        final Site target = site;
         Task.call(() -> {
-            Spider spider = SpiderManager.get(requireContext().getApplicationContext(), site);
-            if (spider == null) return null;
+            Spider spider = SpiderManager.get(requireContext().getApplicationContext(), target);
+            if (spider == null) return new Object[]{null, null};
             String json = spider.homeContent(true);
             Map<String, String> classes = Parser.classes(json);
             List<Vod> list = Parser.list(json);
             if (list.isEmpty()) {
-                String video = spider.homeVideoContent();
-                List<Vod> more = Parser.list(video);
+                List<Vod> more = Parser.list(spider.homeVideoContent());
                 if (!more.isEmpty()) list = more;
             }
-            Map<String, String> result = new LinkedHashMap<>(classes);
-            Bundle bundle = new Bundle();
-            return new Object[]{classes, list};
+            Map<String, String> safeClasses = new LinkedHashMap<>(classes);
+            return new Object[]{safeClasses, list};
         }, value -> {
             if (!isAdded()) return;
             refresh.setRefreshing(false);
-            if (value == null) {
-                toast("这个站点暂时没响应");
+            Object[] data = (Object[]) value;
+            if (data == null || data[0] == null) {
+                toast(target.name + " 没响应");
                 return;
             }
-            Object[] data = (Object[]) value;
             @SuppressWarnings("unchecked") Map<String, String> classes = (Map<String, String>) data[0];
             @SuppressWarnings("unchecked") List<Vod> list = (List<Vod>) data[1];
+            if (site != target) return;
             bindClasses(classes);
             adapter.submit(list);
             if (list.isEmpty()) toast("站点没有返回内容");
         });
-    }
-
-    private void bindClasses(Map<String, String> classes) {
-        classBar.removeAllViews();
-        TextView recommend = chipView("推荐");
-        recommend.setSelected(true);
-        recommend.setOnClickListener(v -> {
-            selectClass(v, "");
-        });
-        classBar.addView(recommend);
-        for (Map.Entry<String, String> entry : classes.entrySet()) {
-            TextView chip = chipView(entry.getValue());
-            chip.setSelected(false);
-            chip.setOnClickListener(v -> selectClass(v, entry.getKey()));
-            classBar.addView(chip);
-        }
-    }
-
-    private void selectClass(View view, String id) {
-        typeId = id;
-        page = 1;
-        for (int i = 0; i < classBar.getChildCount(); i++) {
-            View child = classBar.getChildAt(i);
-            if (child instanceof TextView) child.setSelected(child == view);
-        }
-        if (id.isEmpty()) {
-            loadHome();
-        } else {
-            loadList();
-        }
     }
 
     private void loadList() {
@@ -198,8 +218,9 @@ public class HomeFragment extends Fragment {
         loading = true;
         refresh.setRefreshing(page == 1);
         final int current = page;
+        final Site target = site;
         Task.call(() -> {
-            Spider spider = SpiderManager.get(requireContext().getApplicationContext(), site);
+            Spider spider = SpiderManager.get(requireContext().getApplicationContext(), target);
             if (spider == null) return null;
             return Parser.list(spider.categoryContent(typeId, String.valueOf(current), false, new HashMap<>()));
         }, list -> {
@@ -222,6 +243,31 @@ public class HomeFragment extends Fragment {
         if (typeId.isEmpty()) return;
         page++;
         loadList();
+    }
+
+    private void bindClasses(Map<String, String> classes) {
+        classBar.removeAllViews();
+        TextView recommend = chipView("推荐");
+        recommend.setSelected(true);
+        recommend.setOnClickListener(v -> selectClass(v, ""));
+        classBar.addView(recommend);
+        for (Map.Entry<String, String> entry : classes.entrySet()) {
+            TextView chip = chipView(entry.getValue());
+            chip.setSelected(false);
+            chip.setOnClickListener(v -> selectClass(v, entry.getKey()));
+            classBar.addView(chip);
+        }
+    }
+
+    private void selectClass(View view, String id) {
+        typeId = id;
+        page = 1;
+        for (int i = 0; i < classBar.getChildCount(); i++) {
+            View child = classBar.getChildAt(i);
+            if (child instanceof TextView) child.setSelected(child == view);
+        }
+        if (id.isEmpty()) loadHome();
+        else loadList();
     }
 
     private void openDetail(Vod vod) {
