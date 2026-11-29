@@ -15,15 +15,11 @@ dependencyResolutionManagement {
     repositories {
         mavenCentral()
         google()
-        flatDir { dirs "$rootDir/app/libs" }
         maven { url = "https://jitpack.io" }
     }
 }
 
 include ':app'
 include ':catvod'
-include ':chaquo'
-include ':nodejs'
-include ':quickjs'
-include ':thunder'
-rootProject.name = "TV"
+include ':sitepack'
+rootProject.name = "MoyiTV"

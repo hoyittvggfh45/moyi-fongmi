@@ -1,0 +1,54 @@
+plugins {
+    alias libs.plugins.android.application
+}
+
+def localProps = new Properties()
+def localFile = rootProject.file('local.properties')
+if (localFile.exists()) localFile.withInputStream { localProps.load(it) }
+
+android {
+    namespace = 'com.moyi.sitepack'
+
+    compileSdk libs.versions.compileSdk.get().toInteger()
+
+    defaultConfig {
+        applicationId "com.moyi.sitepack"
+        minSdk 21
+        targetSdk libs.versions.targetSdk.get().toInteger()
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(localProps['storeFile'] ?: '../tools/moyi.jks')
+            keyAlias localProps['keyAlias'] ?: 'moyi'
+            storePassword localProps['storePassword'] ?: 'moyi2026'
+            keyPassword localProps['keyPassword'] ?: 'moyi2026'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig = signingConfigs.release
+        }
+        debug {
+            signingConfig = signingConfigs.release
+        }
+    }
+
+    androidResources {
+        noCompress += ['jar']
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

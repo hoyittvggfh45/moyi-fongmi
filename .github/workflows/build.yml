@@ -2,11 +2,6 @@ name: build
 
 on:
   workflow_dispatch:
-    inputs:
-      target:
-        description: 'build target'
-        required: false
-        default: 'mobile'
   push:
     branches: [main]
 
@@ -17,7 +12,7 @@ concurrency:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -29,31 +24,30 @@ jobs:
       - name: Setup Android SDK
         run: |
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
-          echo "SDK=$SDK"
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
-          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0" "platform-tools" 2>&1 | tail -5
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0" "platform-tools" 2>&1 | tail -3
 
       - name: local.properties
         run: |
-          cat > local.properties <<EOF
+          cat > local.properties <<EOT
           sdk.dir=${ANDROID_HOME:-${ANDROID_SDK_ROOT}}
           storeFile=../tools/moyi.jks
           keyAlias=moyi
           storePassword=moyi2026
           keyPassword=moyi2026
-          EOF
-          cat local.properties
+          EOT
 
-      - name: Build
+      - name: Build app + sitepack
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleMobileRelease --stacktrace --no-daemon
+          ./gradlew :app:assembleRelease :sitepack:assembleRelease --no-daemon
 
       - name: Collect
         if: always()
         run: |
           mkdir -p out
-          find app/build/outputs -name "*.apk" -exec cp -v {} out/ \; || true
+          find app/build/outputs -name "*.apk" -exec cp -v {} out/moyi-tv.apk \;
+          find sitepack/build/outputs -name "*.apk" -exec cp -v {} out/moyi-sitepack.apk \;
           ls -la out
 
       - uses: actions/upload-artifact@v4
