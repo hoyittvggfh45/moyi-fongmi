@@ -16,6 +16,8 @@ import com.moyi.tv.R;
 import com.moyi.tv.api.SitePack;
 import com.moyi.tv.util.Prefs;
 
+import java.util.List;
+
 /** 设置页：站源、播放、显示、缓存。 */
 public class SettingsActivity extends AppCompatActivity implements SitePack.Listener {
 
@@ -83,6 +85,16 @@ public class SettingsActivity extends AppCompatActivity implements SitePack.List
                             render();
                         })
                         .show());
+
+        List<String> diagnostics = SitePack.get().diagnostics();
+        if (!diagnostics.isEmpty()) {
+            StringBuilder builder = new StringBuilder();
+            for (String line : diagnostics) {
+                if (builder.length() > 0) builder.append("\n");
+                builder.append(line);
+            }
+            addRow("诊", "插件诊断", builder.toString(), false, null);
+        }
 
         addSection("播放");
         addSwitch("解", "软解优先", "播放花屏、音画不同步时打开，兼容性更好", Prefs.softwareDecode(this), value -> {

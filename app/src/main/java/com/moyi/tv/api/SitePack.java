@@ -59,6 +59,7 @@ public class SitePack {
     private volatile boolean ready;
     private volatile String status = "尚未扫描站点插件";
     private volatile long loadedAt;
+    private volatile List<String> diagnostics = new ArrayList<>();
 
     public static SitePack get() {
         return instance;
@@ -92,6 +93,11 @@ public class SitePack {
 
     public long loadedAt() {
         return loadedAt;
+    }
+
+    /** 扫描诊断：每个候选插件包读到了什么，定位「装了插件但没站点」用。 */
+    public List<String> diagnostics() {
+        return Collections.unmodifiableList(new ArrayList<>(diagnostics));
     }
 
     public Site find(String key) {
@@ -166,14 +172,18 @@ public class SitePack {
         List<Site> loaded = new ArrayList<>();
         Map<String, String> found = new LinkedHashMap<>();
         List<ApplicationInfo> targets = candidates(context);
+        diagnostics = new ArrayList<>();
         if (targets.isEmpty()) {
+            diagnostics.add("没找到任何站点插件包");
             return new Object[]{loaded, found, "没找到站点插件。装好「魔蚁站点插件」后点重新扫描。"};
         }
         int failed = 0;
         String lastError = "";
+        List<String> logs = new ArrayList<>();
         for (ApplicationInfo info : targets) {
             try {
                 List<Site> result = loadPack(context, info, force);
+                logs.add(info.packageName + " → " + result.size() + " 站");
                 if (result.isEmpty()) {
                     failed++;
                     continue;
@@ -189,8 +199,10 @@ public class SitePack {
             } catch (Throwable error) {
                 failed++;
                 lastError = error.getClass().getSimpleName() + ": " + error.getMessage();
+                logs.add(info.packageName + " → 读取失败 " + lastError);
             }
         }
+        diagnostics = logs;
         String message;
         if (loaded.isEmpty()) {
             message = failed > 0
