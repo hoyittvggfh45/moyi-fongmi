@@ -1,0 +1,65 @@
+name: build
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'build target'
+        required: false
+        default: 'mobile'
+  push:
+    branches: [main]
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          echo "SDK=$SDK"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0" "platform-tools" 2>&1 | tail -5
+
+      - name: local.properties
+        run: |
+          cat > local.properties <<EOF
+          sdk.dir=${ANDROID_HOME:-${ANDROID_SDK_ROOT}}
+          storeFile=../tools/moyi.jks
+          keyAlias=moyi
+          storePassword=moyi2026
+          keyPassword=moyi2026
+          EOF
+          cat local.properties
+
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleMobileRelease --stacktrace --no-daemon
+
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p out
+          find app/build/outputs -name "*.apk" -exec cp -v {} out/ \; || true
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apk-${{ github.run_number }}
+          path: out/*.apk
+          if-no-files-found: warn
+          retention-days: 14
