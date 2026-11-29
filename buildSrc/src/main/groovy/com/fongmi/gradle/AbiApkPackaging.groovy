@@ -46,12 +46,18 @@ class AbiApkPackaging {
     private static void configureNativeLibraries(Project project, def variant, List<String> abis) {
         variant.packaging.jniLibs.excludes.addAll((THUNDER_LIBRARIES + MPV_LIBRARIES + [RUNTIME_PROFILES.nodejs.library, RUNTIME_PROFILES.quickjs.library]).collect { "**/${it}".toString() })
         variant.packaging.jniLibs.keepDebugSymbols.add('**/libc++_shared.so')
-        def validation = project.tasks.register("verify${variant.name.capitalize()}MpvNative", VerifyMpvNativeTask) { task ->
-            task.mpvArchive.set(project.layout.projectDirectory.file('libs/lib-mpvplayer-release.aar'))
-            task.ffmpegArchive.set(project.layout.projectDirectory.file('libs/lib-decoder-ffmpeg-release.aar'))
-            task.abis.set(abis)
+        // 主工程 APK 不打包 mpv/ffmpeg 原生库（已随 runtime 模块分发），
+        // 因此仅当两份 aar 真实存在时才做完整性校验；缺失时跳过，不影响出包。
+        def mpvAar = project.layout.projectDirectory.file('libs/lib-mpvplayer-release.aar').asFile
+        def ffmpegAar = project.layout.projectDirectory.file('libs/lib-decoder-ffmpeg-release.aar').asFile
+        if (mpvAar.exists() && ffmpegAar.exists()) {
+            def validation = project.tasks.register("verify${variant.name.capitalize()}MpvNative", VerifyMpvNativeTask) { task ->
+                task.mpvArchive.set(mpvAar)
+                task.ffmpegArchive.set(ffmpegAar)
+                task.abis.set(abis)
+            }
+            project.tasks.matching { it.name == "merge${variant.name.capitalize()}NativeLibs" }.configureEach { it.dependsOn(validation) }
         }
-        project.tasks.matching { it.name == "merge${variant.name.capitalize()}NativeLibs" }.configureEach { it.dependsOn(validation) }
     }
 
     private static void configureReleaseExport(Project project, def variant, String device, Object apkArtifact) {
